@@ -34,7 +34,7 @@
 > 使用 meow-agent-reply。这个任务需要我确认或补充信息时，就通过 MeoW 发一条可回复通知，我会在手机上回复。
 
 1. Agent 发送通知后，在 MeoW 打开消息并点「回复 Agent」。
-2. 回答通知里的问题，或输入下一步要求。Agent 在原会话定时拉取，收到回复后会先暂停拉取，再继续处理。
+2. 有选项时，可以勾选多项、直接输入，或勾选后再补充。Agent 在原会话定时拉取，收到回复后会先暂停拉取，再继续处理。
 3. 如果希望这一步完成后还能继续通过 MeoW 回复，可在回复面板勾选发送可回复通知的选项。
 
 ## 手动测试
@@ -44,7 +44,8 @@
 ```bash
 TASK_ID="$(python3 scripts/meow_agent.py new-task)"
 python3 scripts/meow_agent.py notify --task-id "$TASK_ID" \
-  --title '需要你确认' --message '请回复 A 沿用当前布局，或 B 改用紧凑布局。'
+  --title '需要你确认' --message '哪些改动可以一起做？' \
+  --option A '调整页头' --option B '收紧列表间距' --option C '统一提示文案'
 ```
 
 输出 `reply_enabled` 时，在 App 回复后，用同一个任务 ID 拉取。
@@ -53,8 +54,8 @@ python3 scripts/meow_agent.py notify --task-id "$TASK_ID" \
 python3 scripts/meow_agent.py pull --task-id "$TASK_ID"
 ```
 
-- `message` 表示收到回复。每条回复保留一小时，拉取成功后即出队。
-- `empty` 表示暂时没有回复。定时拉取每分钟一次，遇到 `rate_limited` 时按 `retryAfter` 等待。
+- `message` 表示收到回复。有选项的回复包含 `questionId`、`selectedOptionIds` 和补充文字 `text`。每条回复保留一小时，拉取成功后即出队。
+- `empty` 表示暂时没有回复。同一任务两次拉取至少间隔 50 秒，遇到 `rate_limited` 时按 `retryAfter` 等待。
 - `ordinary` 表示普通通知发送成功。核对配置后，以 `reply_enabled` 作为启动定时拉取的信号。
 - `unauthorized` 或 `forbidden` 时，检查 Key、昵称和任务归属。
 

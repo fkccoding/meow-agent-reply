@@ -37,12 +37,13 @@ description: 通过 MeoW 发送用户授权的可回复通知，在需要确认�
 
    ```bash
    python3 scripts/meow_agent.py notify --task-id "$TASK_ID" --title '需要你确认' \
-     --message '已整理好两个方案。请回复 A 沿用当前布局，或 B 改用紧凑布局。'
+     --message '哪些改动可以一起做？' \
+     --option A '调整页头' --option B '收紧列表间距' --option C '统一提示文案'
    ```
 
-   通知默认归入「Agent通知」，可用 `--category` 指定其他分类。
+   有明确候选答案时，每项使用一个 `--option ID LABEL`。App 支持多选、自行输入和选择后补充。发送结果返回 `questionId` 时，在原会话记录该 ID 和选项对应关系。新问题使用新 ID，重发同一个问题时可传 `--question-id` 复用。自由回复通知省略 `--option`。通知默认归入「Agent通知」，可用 `--category` 指定其他分类。
 
-3. `notify` 返回 `reply_enabled` 后，在**原会话**启动每分钟一次的定时拉取，并告知用户可点击「回复 Agent」。首次发送时创建定时任务。同一昵称和 `taskId` 已有关联的定时任务时，用原定时任务 ID 恢复暂停的任务，已启用的直接复用。`ordinary` 或发送失败时保持定时任务当前状态，并报告通知的结果。
+3. `notify` 返回 `reply_enabled` 后，在**原会话**启动定时拉取，并告知用户可点击「回复 Agent」。同一任务两次拉取至少间隔 50 秒，分钟级调度器每分钟拉取一次。首次发送时创建定时任务。同一昵称和 `taskId` 已有关联的定时任务时，用原定时任务 ID 恢复暂停的任务，已启用的直接复用。`ordinary` 或发送失败时保持定时任务当前状态，并报告通知的结果。
 
    定时提示写明固定的昵称、`taskId`、下面的命令和「收到 `message` 就先暂停定时任务」的规则。每次触发只执行一次拉取。
 
@@ -50,7 +51,7 @@ description: 通过 MeoW 发送用户授权的可回复通知，在需要确认�
    python3 scripts/meow_agent.py pull --task-id "$TASK_ID"
    ```
 
-4. 收到 `message` 后，先暂停这条定时任务，再把 `text` 交给原会话，沿用原会话的工作目录和权限设置继续处理。之后有新的问题需要用户回复时，复用原 `taskId` 发送下一条通知，并在收到 `reply_enabled` 后恢复同一条定时任务。
+4. 收到 `message` 后，普通回复按 `text` 处理。选项回复用 `questionId` 匹配问题，再一起读取 `selectedOptionIds` 和 `text`，其中一项可以为空。若 `notifyOnCompletion` 为 `true`，按用户勾选的要求，完成后发一条可回复通知。同一 `taskId` 下收到旧问题的选项回复时，记录到对应问题并继续等待当前回复。等待选项回复时，收到没有 `questionId` 的文字也交回原会话，结合上下文确认它对应的问题。收到当前回复时先暂停定时任务，再由原会话继续处理。随后有新问题时，复用原 `taskId`，发送成功后恢复同一条定时任务。
 
 ## 定时任务操作
 
