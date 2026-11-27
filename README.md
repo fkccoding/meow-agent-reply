@@ -31,10 +31,10 @@
 
 在 Agent 会话中发送类似的指令。
 
-> 使用 meow-agent-reply。这个任务做完后，用 MeoW 发一条可回复通知，我会在手机上回复下一步要求。
+> 使用 meow-agent-reply。这个任务需要我确认或补充信息时，就通过 MeoW 发一条可回复通知，我会在手机上回复。
 
 1. Agent 发送通知后，在 MeoW 打开消息并点「回复 Agent」。
-2. 输入下一步要求并发送。Agent 在原会话定时拉取，收到回复后会先暂停拉取，再继续处理。
+2. 回答通知里的问题，或输入下一步要求。Agent 在原会话定时拉取，收到回复后会先暂停拉取，再继续处理。
 3. 如果希望这一步完成后还能继续通过 MeoW 回复，可在回复面板勾选发送可回复通知的选项。
 
 ## 手动测试
@@ -44,7 +44,7 @@
 ```bash
 TASK_ID="$(python3 scripts/meow_agent.py new-task)"
 python3 scripts/meow_agent.py notify --task-id "$TASK_ID" \
-  --title '任务完成' --message '可以在 MeoW 回复我。'
+  --title '需要你确认' --message '请回复 A 沿用当前布局，或 B 改用紧凑布局。'
 ```
 
 输出 `reply_enabled` 时，在 App 回复后，用同一个任务 ID 拉取。
