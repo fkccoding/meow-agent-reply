@@ -7,7 +7,7 @@
 ```mermaid
 sequenceDiagram
     accTitle: MeoW 回复 Agent 的流程
-    accDescr: Agent 发出通知后定时拉取。用户在 MeoW App 提交回复，Agent 取回内容并在原会话继续处理。
+    accDescr: Agent 发出通知后定时拉取。取回手机回复后暂停拉取，在原会话继续处理。若用户勾选完成通知，Agent 在任务完成后发送下一条可回复通知，确认成功才恢复拉取。
     participant A as Agent 原会话
     participant M as MeoW 服务
     participant P as MeoW App
@@ -25,7 +25,14 @@ sequenceDiagram
     Note over M: 回复入队，自发送起保留 1 小时
     A->>M: 下一次定时拉取
     M-->>A: 返回回复并移出队列
-    A->>A: 暂停拉取<br/>显示所选选项和文字原文，继续处理
+    A->>A: 先暂停拉取<br/>显示所选选项和文字原文，继续处理
+
+    opt 用户勾选「完成后发可回复通知」
+        A->>M: 任务完成后发出下一条可回复通知<br/>沿用同一个 taskId
+        M->>P: 推送可回复的完成通知
+        M-->>A: 确认完成通知可回复
+        A->>A: 恢复原会话的定时拉取
+    end
 ```
 
 `taskId` 由 Agent 生成，发送通知和拉取回复时使用同一个值。带选项的通知还用 `questionId` 区分同一任务里的不同问题。
