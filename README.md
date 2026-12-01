@@ -2,6 +2,34 @@
 
 让 Agent 通过 MeoW 发送可回复的任务通知。你可以在 App 里点击「回复 Agent」，把下一步指令发回发出通知的会话。
 
+## 运行原理
+
+```mermaid
+sequenceDiagram
+    accTitle: MeoW 回复 Agent 的流程
+    accDescr: Agent 发出通知后定时拉取。用户在 MeoW App 提交回复，Agent 取回内容并在原会话继续处理。
+    participant A as Agent 原会话
+    participant M as MeoW 服务
+    participant P as MeoW App
+
+    A->>M: 用 API Key 发送通知<br/>带上 taskId，可附候选选项
+    M->>P: 推送到生成 Key 的设备
+    M-->>A: 确认可回复
+
+    loop 手机回复到达前，每分钟拉取一次
+        A->>M: 按同一个 taskId 拉取
+        M-->>A: 暂无回复
+    end
+
+    P->>M: 点击「回复 Agent」并发送<br/>可多选、输入文字，或选完再补充
+    Note over M: 回复入队，自发送起保留 1 小时
+    A->>M: 下一次定时拉取
+    M-->>A: 返回回复并移出队列
+    A->>A: 暂停拉取<br/>显示所选选项和文字原文，继续处理
+```
+
+`taskId` 由 Agent 生成，发送通知和拉取回复时使用同一个值。带选项的通知还用 `questionId` 区分同一任务里的不同问题。
+
 ## 安装
 
 需要 Python 3 和支持 Agent 回复的 MeoW App。脚本仅使用 Python 标准库。
