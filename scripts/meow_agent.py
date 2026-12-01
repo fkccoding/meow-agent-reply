@@ -78,6 +78,11 @@ def result_for(action, status, headers, data):
         return {"result": "unauthorized", "status": status}, 1
     if status == 403 or (action == "notify" and data.get("status") == 403):
         return {"result": "forbidden", "status": 403}, 1
+    if action == "notify" and (status == 413 or data.get("status") == 413):
+        return {
+            "result": "payload_too_large", "status": 413,
+            "message": "通知内容过长，请缩短标题、正文或选项文案后重试",
+        }, 1
     if status == 429 or data.get("status") == 429:
         fallback = PULL_INTERVAL_SECONDS if action == "pull" else 60
         try:
